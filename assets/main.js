@@ -370,14 +370,44 @@
     requestAnimationFrame(step);
   };
 
+  /* Hold the count until the page has finished loading, plus a beat. Starting
+     straight away let the 1.1s run finish during the first paint, so a visitor
+     arriving on a slow connection never saw it. The 3s cap keeps one slow asset
+     from holding a visible counter back indefinitely. */
+  var pageSettled = false;
+  var settleQueue = [];
+  var markSettled = function () {
+    if (pageSettled) return;
+    pageSettled = true;
+    settleQueue.splice(0).forEach(function (fn) { fn(); });
+  };
+  var settleAfterLoad = function () { window.setTimeout(markSettled, 300); };
+  if (document.readyState === "complete") settleAfterLoad();
+  else window.addEventListener("load", settleAfterLoad, { once: true });
+  window.setTimeout(markSettled, 3000);
+
+  var whenSettled = function (fn) {
+    if (pageSettled) fn();
+    else settleQueue.push(fn);
+  };
+
+  /* Paint the start value with the page, so the count never snaps back from the
+     final number before it runs. The markup keeps the real values for no-JS
+     visitors and crawlers. */
+  if (counters.length && "IntersectionObserver" in window && !reduceMotion) {
+    counters.forEach(function (el) {
+      el.textContent = "0" + (el.getAttribute("data-suffix") || "");
+    });
+  }
+
   if (counters.length) {
     if ("IntersectionObserver" in window && !reduceMotion) {
       var countObserver = new IntersectionObserver(
         function (entries) {
           entries.forEach(function (entry) {
             if (entry.isIntersecting) {
-              runCounter(entry.target);
               countObserver.unobserve(entry.target);
+              whenSettled(function () { runCounter(entry.target); });
             }
           });
         },
