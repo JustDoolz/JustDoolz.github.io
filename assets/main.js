@@ -145,9 +145,10 @@
      with a real pointer; touch screens never pay for the listener. */
 
   var spotSelector = ".card, .timeline-card, .mini-card, .skill-group, .hero-panel";
-  var finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-
-  if (finePointer) {
+  /* Registered unconditionally: the handler below ignores any pointer that is
+     not a mouse, so touch screens never pay for it and browsers that misreport
+     hover support still get the effect. */
+  if (document.addEventListener) {
     var spotEvent = null;
     var spotQueued = false;
 
@@ -218,6 +219,189 @@
       } else if (legacyCopy(text)) {
         copied();
       }
+    });
+  }
+
+  /* ---------- v2: hero aura follows the cursor ---------- */
+
+  var heroEl = document.querySelector(".hero");
+  if (heroEl && !reduceMotion) {
+    var ax = 0;
+    var ay = 0;
+    var targetX = 0;
+    var targetY = 0;
+    var auraFrame = null;
+
+    var auraTick = function () {
+      ax += (targetX - ax) * 0.12;
+      ay += (targetY - ay) * 0.12;
+      heroEl.style.setProperty("--ax", ax.toFixed(1) + "px");
+      heroEl.style.setProperty("--ay", ay.toFixed(1) + "px");
+      if (Math.abs(targetX - ax) > 0.4 || Math.abs(targetY - ay) > 0.4) {
+        auraFrame = requestAnimationFrame(auraTick);
+      } else {
+        auraFrame = null;
+      }
+    };
+
+    document.addEventListener(
+      "pointermove",
+      function (event) {
+        if (event.pointerType !== "mouse") return;
+        var rect = heroEl.getBoundingClientRect();
+        if (event.clientY > rect.bottom || event.clientY < rect.top - 240) return;
+        targetX = Math.max(-110, Math.min(110, ((event.clientX - (rect.left + rect.width / 2)) / rect.width) * 170));
+        targetY = Math.max(-60, Math.min(60, ((event.clientY - (rect.top + rect.height / 2)) / rect.height) * 110));
+        if (!auraFrame) auraFrame = requestAnimationFrame(auraTick);
+      },
+      { passive: true }
+    );
+  }
+
+  /* ---------- v2: hero panel drifts against the scroll ---------- */
+
+  var heroPanel = document.querySelector(".hero-panel");
+  if (heroPanel && !reduceMotion) {
+    var panelQueued = false;
+    var paintPanel = function () {
+      panelQueued = false;
+      heroPanel.style.setProperty("--hero-shift", Math.min(64, window.scrollY * 0.07).toFixed(1) + "px");
+    };
+    window.addEventListener(
+      "scroll",
+      function () {
+        if (panelQueued) return;
+        panelQueued = true;
+        requestAnimationFrame(paintPanel);
+      },
+      { passive: true }
+    );
+    paintPanel();
+  }
+
+  /* ---------- v2: sliding nav pill ---------- */
+
+  var navEl = document.querySelector(".nav");
+  var navPill = navEl ? navEl.querySelector(".nav-pill") : null;
+
+  var movePill = function (link) {
+    if (!navEl || !navPill || !link) return;
+    var navRect = navEl.getBoundingClientRect();
+    var linkRect = link.getBoundingClientRect();
+    navPill.style.setProperty("--pill-w", linkRect.width + "px");
+    navPill.style.setProperty("--pill-x", linkRect.left - navRect.left + "px");
+    navEl.classList.add("is-pill-ready");
+  };
+
+  var refreshPill = function () {
+    var active = navEl ? navEl.querySelector("a.is-active") : null;
+    if (active) movePill(active);
+  };
+
+  /* A section is active once its top has passed the upper third of the
+     viewport, so the top of the page has no active item and the pill hides
+     instead of sticking to whichever section was last in view. */
+  if (navEl && navPill && sections.length) {
+    if (typeof spy !== "undefined" && spy && spy.disconnect) spy.disconnect();
+
+    var spyQueued = false;
+    var lastActiveId = null;
+
+    var updateSpy = function () {
+      spyQueued = false;
+      var mark = window.innerHeight * 0.45;
+      var currentId = "";
+      sections.forEach(function (section) {
+        if (section.el.getBoundingClientRect().top - mark <= 0) currentId = section.el.id;
+      });
+      /* Only touch the DOM when the section actually changes, so scrolling
+         costs one rect read per frame and nothing else. */
+      if (currentId === lastActiveId) return;
+      lastActiveId = currentId;
+      setActive(currentId);
+      var link = currentId ? navEl.querySelector('a[href="#' + currentId + '"]') : null;
+      if (link) movePill(link);
+      else navEl.classList.remove("is-pill-ready");
+    };
+
+    var refreshNav = function () {
+      lastActiveId = null;
+      updateSpy();
+    };
+
+    window.addEventListener(
+      "scroll",
+      function () {
+        if (spyQueued) return;
+        spyQueued = true;
+        requestAnimationFrame(updateSpy);
+      },
+      { passive: true }
+    );
+    window.addEventListener("resize", refreshNav, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refreshNav);
+    refreshNav();
+  } else if (navEl && navPill) {
+    window.addEventListener("resize", refreshPill, { passive: true });
+    refreshPill();
+  }
+
+  /* ---------- v2: stat numbers count up once in view ---------- */
+
+  var counters = Array.prototype.slice.call(document.querySelectorAll(".stat-num[data-count]"));
+
+  var runCounter = function (el) {
+    var target = parseFloat(el.getAttribute("data-count"));
+    var suffix = el.getAttribute("data-suffix") || "";
+    if (!isFinite(target)) return;
+    if (reduceMotion) {
+      el.textContent = target + suffix;
+      return;
+    }
+    var started = null;
+    var step = function (now) {
+      if (started === null) started = now;
+      var p = Math.min(1, (now - started) / 1100);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * eased) + suffix;
+      if (p < 1) requestAnimationFrame(step);
+      else el.textContent = target + suffix;
+    };
+    requestAnimationFrame(step);
+  };
+
+  if (counters.length) {
+    if ("IntersectionObserver" in window && !reduceMotion) {
+      var countObserver = new IntersectionObserver(
+        function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              runCounter(entry.target);
+              countObserver.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.5 }
+      );
+      counters.forEach(function (el) { countObserver.observe(el); });
+    }
+  }
+
+  /* ---------- v2: buttons lean toward the cursor ---------- */
+
+  if (!reduceMotion) {
+    Array.prototype.slice.call(document.querySelectorAll(".hero-actions .btn")).forEach(function (el) {
+      el.addEventListener("pointermove", function (event) {
+        if (event.pointerType !== "mouse") return;
+        var rect = el.getBoundingClientRect();
+        var dx = (event.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+        var dy = (event.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+        el.style.transform =
+          "translate3d(" + (dx * 3).toFixed(2) + "px, " + (dy * 2.5).toFixed(2) + "px, 0)";
+      });
+      el.addEventListener("pointerleave", function () {
+        el.style.transform = "";
+      });
     });
   }
 
