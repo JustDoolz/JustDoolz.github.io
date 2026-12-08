@@ -118,6 +118,109 @@
     }
   }, 1200);
 
+  /* ---------- scroll progress ---------- */
+
+  var progressQueued = false;
+
+  function updateProgress() {
+    progressQueued = false;
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    var ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    root.style.setProperty("--scroll-progress", ratio.toFixed(4));
+  }
+
+  function queueProgress() {
+    if (progressQueued) return;
+    progressQueued = true;
+    requestAnimationFrame(updateProgress);
+  }
+
+  window.addEventListener("scroll", queueProgress, { passive: true });
+  window.addEventListener("resize", queueProgress, { passive: true });
+  window.addEventListener("load", queueProgress);
+  updateProgress();
+
+  /* ---------- pointer spotlight ----------
+     Cards pick up a soft highlight that follows the cursor. Only on devices
+     with a real pointer; touch screens never pay for the listener. */
+
+  var spotSelector = ".card, .timeline-card, .mini-card, .skill-group, .hero-panel";
+  var finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  if (finePointer) {
+    var spotEvent = null;
+    var spotQueued = false;
+
+    function paintSpot() {
+      spotQueued = false;
+      if (!spotEvent) return;
+      var target = spotEvent.target;
+      var el = target && target.closest ? target.closest(spotSelector) : null;
+      if (!el) return;
+      var rect = el.getBoundingClientRect();
+      el.style.setProperty("--mx", (spotEvent.clientX - rect.left).toFixed(0) + "px");
+      el.style.setProperty("--my", (spotEvent.clientY - rect.top).toFixed(0) + "px");
+    }
+
+    document.addEventListener(
+      "pointermove",
+      function (event) {
+        if (event.pointerType !== "mouse") return;
+        spotEvent = event;
+        if (spotQueued) return;
+        spotQueued = true;
+        requestAnimationFrame(paintSpot);
+      },
+      { passive: true }
+    );
+  }
+
+  /* ---------- copy email ---------- */
+
+  var copyBtn = document.querySelector(".copy-btn");
+  var copyStatus = document.getElementById("copy-status");
+
+  function legacyCopy(text) {
+    var field = document.createElement("textarea");
+    field.value = text;
+    field.setAttribute("readonly", "");
+    field.style.position = "fixed";
+    field.style.top = "-1000px";
+    field.style.opacity = "0";
+    document.body.appendChild(field);
+    field.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(field);
+    return ok;
+  }
+
+  if (copyBtn) {
+    var copyReset = null;
+    var copied = function () {
+      copyBtn.classList.add("is-copied");
+      copyBtn.textContent = "Copied";
+      if (copyStatus) copyStatus.textContent = "Email address copied to clipboard";
+      clearTimeout(copyReset);
+      copyReset = setTimeout(function () {
+        copyBtn.classList.remove("is-copied");
+        copyBtn.textContent = "Copy";
+        if (copyStatus) copyStatus.textContent = "";
+      }, 2000);
+    };
+
+    copyBtn.addEventListener("click", function () {
+      var text = copyBtn.getAttribute("data-copy") || "";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(copied, function () {
+          if (legacyCopy(text)) copied();
+        });
+      } else if (legacyCopy(text)) {
+        copied();
+      }
+    });
+  }
+
   /* ---------- year ---------- */
 
   var year = document.getElementById("year");

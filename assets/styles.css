@@ -799,3 +799,216 @@ html.reveal-off .reveal { opacity: 1; transform: none; transition: none; }
   .reveal { opacity: 1 !important; transform: none !important; }
   a { color: #000; }
                           }
+
+/* ==========================================================================
+   Tech layer — faint grid + dot field, monospace micro-labels, pointer
+   spotlight, scroll progress, copy-to-clipboard. CSS only: no new fonts,
+   no images, no dependencies.
+   ========================================================================== */
+
+:root {
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --grid-line: rgba(16, 18, 25, 0.05);
+  --dot-color: rgba(36, 71, 255, 0.12);
+  --spot: rgba(36, 71, 255, 0.085);
+  --panel-tint: color-mix(in srgb, var(--bg-soft) 62%, transparent);
+}
+
+html[data-theme="dark"] {
+  --grid-line: rgba(255, 255, 255, 0.045);
+  --dot-color: rgba(143, 162, 255, 0.18);
+  --spot: rgba(143, 162, 255, 0.10);
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="auto"] {
+    --grid-line: rgba(255, 255, 255, 0.045);
+    --dot-color: rgba(143, 162, 255, 0.18);
+    --spot: rgba(143, 162, 255, 0.10);
+  }
+}
+
+/* ---------- background field ---------- */
+
+/* One fixed, composited layer holds the grid and the dot field, so the
+   pattern is continuous across sections and scrolls without repainting.
+   The drift is a transform on a slightly oversized layer: no layout, no
+   paint, and it stops entirely under prefers-reduced-motion. */
+html::before {
+  content: "";
+  position: fixed;
+  inset: -80px;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
+    radial-gradient(var(--dot-color) 1px, transparent 1.4px);
+  background-size: 64px 64px, 64px 64px, 32px 32px;
+  animation: field-drift 160s linear infinite;
+  will-change: transform;
+}
+
+@keyframes field-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-64px, -64px, 0); }
+}
+
+/* Section tints go translucent so the field reads through them. */
+.section-alt,
+.contact {
+  background: var(--panel-tint);
+}
+
+/* ---------- monospace micro-labels ---------- */
+
+.section-kicker,
+.facts dt,
+.card-kind,
+.tag-inline,
+.hero-meta,
+.timeline-meta .where,
+.mini-card h3,
+.contact-link .label,
+.plain-list .date,
+.role-chips li span {
+  font-family: var(--font-mono);
+}
+.section-kicker { font-size: 12px; letter-spacing: 0.12em; }
+.facts dt { font-size: 11px; letter-spacing: 0.11em; }
+.card-kind { font-size: 11px; letter-spacing: 0.08em; }
+.tag-inline { font-size: 11px; letter-spacing: 0.06em; }
+.hero-meta { font-size: 12.5px; }
+.timeline-meta .where { font-size: 12px; letter-spacing: 0.02em; }
+.mini-card h3 { font-size: 11.5px; letter-spacing: 0.1em; }
+.contact-link .label { font-size: 11px; letter-spacing: 0.11em; }
+.plain-list .date,
+.role-chips li span { letter-spacing: 0.02em; }
+
+/* ---------- scroll progress ---------- */
+
+.site-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  transform: scaleX(var(--scroll-progress, 0));
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 30%, transparent));
+  pointer-events: none;
+}
+
+/* ---------- pointer spotlight on cards ---------- */
+
+.card,
+.timeline-card,
+.mini-card,
+.skill-group,
+.hero-panel {
+  position: relative;
+  isolation: isolate;
+}
+
+.card::after,
+.timeline-card::after,
+.mini-card::after,
+.skill-group::after,
+.hero-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), var(--spot), transparent 68%);
+}
+
+.card:hover::after,
+.timeline-card:hover::after,
+.mini-card:hover::after,
+.skill-group:hover::after,
+.hero-panel:hover::after,
+.card:focus-within::after,
+.timeline-card:focus-within::after {
+  opacity: 1;
+}
+
+/* ---------- copy email ---------- */
+
+.contact-link { align-items: center; }
+.contact-link-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.copy-btn {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-left: auto;
+  padding: 7px 11px;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+.copy-btn:hover { color: var(--text); border-color: var(--line-strong); }
+.copy-btn.is-copied {
+  color: var(--accent-text);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- small interactions ---------- */
+
+.section,
+.hero,
+#top { scroll-margin-top: 84px; }
+
+.eyebrow .dot { animation: dot-pulse 3.6s ease-in-out infinite; }
+
+@keyframes dot-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16); }
+  50% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0.04); }
+}
+
+.tags li { transition: color 0.16s ease, border-color 0.16s ease, transform 0.16s ease; }
+.tags li:hover { color: var(--text); border-color: var(--line-strong); transform: translateY(-1px); }
+
+@media (prefers-reduced-motion: reduce) {
+  html::before { animation: none; }
+  .eyebrow .dot { animation: none; }
+  .tags li:hover { transform: none; }
+}
+
+@media print {
+  html::before,
+  .site-header::after,
+  .copy-btn { display: none; }
+  .section-alt,
+  .contact { background: transparent; }
+}

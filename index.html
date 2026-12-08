@@ -410,10 +410,13 @@
       </div>
 
       <div class="contact-links reveal">
-        <a class="contact-link" href="mailto:ahmed.dekinesh@gmail.com">
-          <span class="label">Email</span>
-          <span class="value">ahmed.dekinesh@gmail.com</span>
-        </a>
+        <div class="contact-link">
+          <a class="contact-link-inner" href="mailto:ahmed.dekinesh@gmail.com">
+            <span class="label">Email</span>
+            <span class="value">ahmed.dekinesh@gmail.com</span>
+          </a>
+          <button class="copy-btn" type="button" data-copy="ahmed.dekinesh@gmail.com" aria-label="Copy email address to clipboard">Copy</button>
+        </div>
         <a class="contact-link" href="https://www.linkedin.com/in/ahmeddekinesh" target="_blank" rel="noopener">
           <span class="label">LinkedIn</span>
           <span class="value">in/ahmeddekinesh</span>
@@ -427,6 +430,7 @@
           <span class="value">Download PDF</span>
         </a>
       </div>
+      <p class="sr-only" id="copy-status" role="status" aria-live="polite"></p>
     </div>
   </section>
 </main>
