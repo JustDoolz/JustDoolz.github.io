@@ -1331,3 +1331,125 @@ html[data-theme="dark"] body::after { opacity: 0.055; }
   }
   .hero-actions .arrow { display: none; }
 }
+
+/* ==========================================================================
+   v3 — track switch: one click swaps the accent colour and the hero + about
+   copy between support engineering and the agency tech-lead side.
+   Accent palettes only; layout, motion and the stats card are untouched.
+   ========================================================================== */
+
+/* accent: tech lead (light is the default palette, dark overrides below) */
+html[data-track="lead"] {
+  --accent: #0f7f6b;
+  --accent-soft: rgba(15, 127, 107, 0.10);
+  --accent-text: #0b6455;
+  --accent-2: #2f9d84;
+  --accent-grad: linear-gradient(118deg, #0b6a59 0%, #12836e 52%, #1e9a80 100%);
+  --ring: rgba(15, 127, 107, 0.30);
+}
+
+html[data-theme="dark"][data-track="lead"] {
+  --accent: #6fd8bd;
+  --accent-soft: rgba(111, 216, 189, 0.13);
+  --accent-text: #8ae6cd;
+  --accent-2: #4fc3a6;
+  --accent-grad: linear-gradient(118deg, #6fd8bd 0%, #8ae6cd 55%, #b7f0de 100%);
+  --ring: rgba(111, 216, 189, 0.28);
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="auto"][data-track="lead"] {
+    --accent: #6fd8bd;
+    --accent-soft: rgba(111, 216, 189, 0.13);
+    --accent-text: #8ae6cd;
+    --accent-2: #4fc3a6;
+    --accent-grad: linear-gradient(118deg, #6fd8bd 0%, #8ae6cd 55%, #b7f0de 100%);
+    --ring: rgba(111, 216, 189, 0.28);
+  }
+}
+
+/* the inactive panel never takes space, whatever display the panel wants */
+[data-track-panel][hidden] { display: none !important; }
+
+/* ---------- the switch ---------- */
+
+.track-switch {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 20px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 74%, transparent);
+  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.track-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 15px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 550;
+  line-height: 1.2;
+  letter-spacing: 0.005em;
+  cursor: pointer;
+  transition: color 0.22s ease, background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.track-btn .track-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.45;
+  transition: background 0.3s ease, opacity 0.22s ease;
+}
+
+.track-btn:hover { color: var(--text); }
+
+.track-btn[aria-pressed="true"] {
+  color: var(--bg);
+  background: var(--accent);
+  box-shadow: 0 8px 20px -12px var(--ring);
+}
+
+.track-btn[aria-pressed="true"] .track-dot { background: var(--bg); opacity: 0.85; }
+
+.track-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* a short fade on the hero copy that swaps in, motion-safe */
+html.is-switching .hero-copy [data-track-panel]:not([hidden]) {
+  animation: track-in 0.34s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes track-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.is-switching .hero-copy [data-track-panel]:not([hidden]) { animation: none; }
+  .track-btn { transition: none; }
+}
+
+@media (max-width: 480px) {
+  .track-switch { width: 100%; }
+  .track-btn { flex: 1 1 0; justify-content: center; padding: 9px 8px; font-size: 13px; }
+}
+
+@media print {
+  .track-switch { display: none; }
+}
