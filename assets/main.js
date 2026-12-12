@@ -435,6 +435,51 @@
     });
   }
 
+  /* ---------- v3: track switch ----------
+     Two sides of the same person. The switch sets data-track on <html>, which
+     swaps the accent palette in CSS, and toggles the [data-track-panel] blocks
+     so the hero and about copy change without a page load. Both panels ship in
+     the HTML with the non-default one hidden, so the page reads correctly with
+     JavaScript off. ?track=lead deep-links to the second one. */
+
+  var trackButtons = Array.prototype.slice.call(document.querySelectorAll("[data-track-btn]"));
+  var trackPanels = Array.prototype.slice.call(document.querySelectorAll("[data-track-panel]"));
+  var trackStatus = document.getElementById("track-status");
+  var TRACK_NAMES = { support: "Support engineering", lead: "Tech lead" };
+
+  function setTrack(name, announce) {
+    if (!TRACK_NAMES[name]) name = "support";
+    root.setAttribute("data-track", name);
+    trackButtons.forEach(function (btn) {
+      var on = btn.getAttribute("data-track-btn") === name;
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    trackPanels.forEach(function (panel) {
+      panel.hidden = panel.getAttribute("data-track-panel") !== name;
+    });
+    if (announce && trackStatus) trackStatus.textContent = "Now showing: " + TRACK_NAMES[name];
+  }
+
+  if (trackButtons.length) {
+    trackButtons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var name = btn.getAttribute("data-track-btn");
+        if (root.getAttribute("data-track") === name) return;
+        root.classList.add("is-switching");
+        setTrack(name, true);
+        window.setTimeout(function () { root.classList.remove("is-switching"); }, 420);
+      });
+    });
+
+    var requested = null;
+    try {
+      requested = new URLSearchParams(window.location.search).get("track");
+    } catch (e) {
+      requested = null;
+    }
+    setTrack(TRACK_NAMES[requested] ? requested : root.getAttribute("data-track"), false);
+  }
+
   /* ---------- year ---------- */
 
   var year = document.getElementById("year");
