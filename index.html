@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="auto">
+<html lang="en" data-theme="auto" data-track="support">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -53,12 +53,29 @@
     <span class="hero-aura" aria-hidden="true"></span>
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Senior Technical Support Engineer · Microsoft Dynamics 365 F&amp;O</p>
+        <div class="track-switch" role="group" aria-label="Which side of my work to show">
+          <button class="track-btn" type="button" data-track-btn="support" aria-pressed="true">
+            <span class="track-dot" aria-hidden="true"></span>Support engineering
+          </button>
+          <button class="track-btn" type="button" data-track-btn="lead" aria-pressed="false">
+            <span class="track-dot" aria-hidden="true"></span>Tech lead
+          </button>
+        </div>
+        <p class="sr-only" id="track-status" role="status" aria-live="polite"></p>
+
+        <p class="eyebrow" data-track-panel="support"><span class="dot" aria-hidden="true"></span>Senior Technical Support Engineer · Microsoft Dynamics 365 F&amp;O</p>
+        <p class="eyebrow" data-track-panel="lead" hidden><span class="dot" aria-hidden="true"></span>Head of Tech · my agency</p>
+
         <h1 id="hero-title">Ahmed<br>Dekinesh</h1>
-        <p class="hero-lede">
+
+        <p class="hero-lede" data-track-panel="support">
           I troubleshoot Microsoft Dynamics 365 Finance &amp; Operations for global enterprise
           customers — integrations, telemetry, root cause. Then I build the tooling that makes
           the next investigation faster.
+        </p>
+        <p class="hero-lede" data-track-panel="lead" hidden>
+          I run the tech department at my agency: the product, the build, and the people shipping
+          it. Most of that is EduEra CRM, the in-house CRM our counselors work in every day.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="mailto:ahmed.dekinesh@gmail.com">Email me</a>
@@ -102,11 +119,11 @@
     <div class="wrap">
       <div class="section-head reveal">
         <p class="section-kicker">01 — About</p>
-        <h2 id="about-title">Integration depth, investigation discipline.</h2>
+        <h2 id="about-title"><span data-track-panel="support">Integration depth, investigation discipline.</span><span data-track-panel="lead" hidden>Own the product, run the build, keep the team moving.</span></h2>
       </div>
 
       <div class="about-grid">
-        <div class="about-body reveal">
+        <div class="about-body reveal" data-track-panel="support">
           <p>
             I specialize in Dynamics 365 Finance &amp; Operations and its integrations with the
             wider Microsoft cloud: Dataverse and dual-write, Azure Synapse Link, Microsoft Fabric,
@@ -130,10 +147,34 @@
           </p>
         </div>
 
+        <div class="about-body reveal" data-track-panel="lead" hidden>
+          <p>
+            I head the tech department at my agency. That covers what we build, how it ships, and
+            who picks up the next piece of it, from the product decisions down to the release.
+          </p>
+          <p>
+            The main thing I am building is EduEra CRM: student records, a counselor work queue,
+            and a Meta inbox that sits inside the student's profile so the conversation, its
+            suggested fields and its quick replies stay on one screen. Role permissions, login
+            throttling, an audit trail and a read-only query surface, because it holds real
+            student data.
+          </p>
+          <p>
+            It lives on GitHub and deploys through Cloudflare, with a staging sandbox running on a
+            copy of production data. The Meta app means privacy-policy and data-deletion pages are
+            part of the product rather than an afterthought.
+          </p>
+          <p>
+            Earlier I co-founded NextGenVA, a virtual assistant agency, and ran its data
+            operations end to end: seller-data pipelines across 10+ US states, and 15+ data
+            managers trained and led across three agencies.
+          </p>
+        </div>
+
         <dl class="facts reveal">
-          <div><dt>Currently</dt><dd>Dynamics 365 F&amp;O Senior Technical Support Engineer, Microsoft (external contractor)</dd></div>
+          <div><dt>Currently</dt><dd><span data-track-panel="support">Dynamics 365 F&amp;O Senior Technical Support Engineer, Microsoft (external contractor)</span><span data-track-panel="lead" hidden>Head of Tech at my agency, building EduEra CRM</span></dd></div>
           <div><dt>Based in</dt><dd>Alexandria, Egypt · hybrid with Cairo</dd></div>
-          <div><dt>Focus</dt><dd>Integration troubleshooting, telemetry &amp; root cause, AI-assisted support tooling</dd></div>
+          <div><dt>Focus</dt><dd><span data-track-panel="support">Integration troubleshooting, telemetry &amp; root cause, AI-assisted support tooling</span><span data-track-panel="lead" hidden>Product ownership, in-house build, delivery and the team behind it</span></dd></div>
           <div><dt>Education</dt><dd>B.Sc. Computer Science, AASTMT — GPA 3.81, Excellent with Honors</dd></div>
           <div><dt>Languages</dt><dd>Arabic (native) · English (proficient, C2)</dd></div>
         </dl>
