@@ -1500,7 +1500,7 @@ html[data-theme="dark"] body::after { opacity: 0.055; }
   --shadow-3: 0 0 0 1px rgba(15, 116, 144, 0.20);
   --radius: 3px;
   --glass: #ffffff;
-  --grid-line: rgba(15, 116, 144, 0.09);
+  --grid-line: rgba(15, 116, 144, 0.07);
   --dot-color: rgba(15, 116, 144, 0.16);
   --spot: rgba(15, 116, 144, 0.09);
   --panel-tint: rgba(255, 255, 255, 0.45);
@@ -1564,8 +1564,8 @@ html::before {
   background-image:
     linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to right, color-mix(in srgb, var(--accent) 26%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--accent) 26%, transparent) 1px, transparent 1px);
+    linear-gradient(to right, color-mix(in srgb, var(--accent) 17%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--accent) 17%, transparent) 1px, transparent 1px);
   background-size: 32px 32px, 32px 32px, 160px 160px, 160px 160px;
 }
 
@@ -1621,7 +1621,7 @@ html::before {
 }
 
 /* dashed instrument separators inside the stats panel */
-.stats li { border-bottom: 1px dashed var(--line); }
+.stats li { border-bottom: 1px dashed color-mix(in srgb, var(--accent) 30%, var(--line)); }
 
 /* ---------- buttons ---------- */
 
@@ -1719,10 +1719,10 @@ html[data-theme="dark"] .btn-primary { color: #04231f; }
 }
 .hero-glow {
   background:
-    radial-gradient(42% 46% at 22% 32%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 70%),
-    radial-gradient(36% 40% at 78% 18%, color-mix(in srgb, var(--accent-2) 11%, transparent), transparent 72%);
+    radial-gradient(42% 46% at 22% 32%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 70%),
+    radial-gradient(36% 40% at 78% 18%, color-mix(in srgb, var(--accent-2) 8%, transparent), transparent 72%);
   filter: blur(20px);
-  opacity: 0.62;
+  opacity: 0.55;
 }
 .hero-aura { opacity: 0.45; }
 body::after { opacity: 0.022; }
@@ -1734,4 +1734,4 @@ html[data-theme="dark"] body::after { opacity: 0.05; }
 /* ---------- contact list ---------- */
 
 .contact-link:hover { transform: none; border-color: var(--accent); }
-.plain-list li { border-bottom: 1px dashed var(--line); }
+.plain-list li { border-bottom: 1px dashed color-mix(in srgb, var(--accent) 26%, var(--line)); }
