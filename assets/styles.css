@@ -1333,6 +1333,144 @@ html[data-theme="dark"] body::after { opacity: 0.055; }
 }
 
 /* ==========================================================================
+   v3 — ambient layer. Three cheap things, nothing else:
+   1. a contour backdrop behind the hero, drawn as inline SVG and moved only
+      on transform, so it costs the compositor and never the layout;
+   2. a scroll-linked accent shift: the hero glow drifts down and warms toward
+      the second accent, and each section rule draws itself in accent as it
+      enters the viewport;
+   3. nothing else. The pointer spotlight, the grain, the cursor aura, the
+      count-up and the nav pill are already here and are left alone.
+
+   Everything that moves lives inside prefers-reduced-motion: no-preference.
+   The scroll-linked parts also sit behind @supports, so a browser without
+   scroll timelines renders today's page exactly.
+   ========================================================================== */
+
+/* ---------- ambient backdrop ---------- */
+
+.ambient {
+  position: absolute;
+  inset: -12% -8% auto -8%;
+  height: 116%;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--accent);
+}
+
+.ambient-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ambient-blob { opacity: 0.5; }
+
+.ambient-lines { stroke-opacity: 0.15; }
+
+/* Content sits above the backdrop. */
+.hero-grid { z-index: 1; }
+
+@keyframes ambient-drift-a {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(26px, -18px, 0); }
+}
+@keyframes ambient-drift-b {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-30px, 14px, 0); }
+}
+@keyframes ambient-drift-c {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-34px, 9px, 0); }
+}
+@keyframes ambient-drift-d {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(30px, -13px, 0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ambient-blob-a { animation: ambient-drift-a 26s ease-in-out infinite alternate; }
+  .ambient-blob-b { animation: ambient-drift-b 34s ease-in-out infinite alternate; }
+  .ambient-lines-a { animation: ambient-drift-c 40s ease-in-out infinite alternate; }
+  .ambient-lines-b { animation: ambient-drift-d 52s ease-in-out infinite alternate; }
+}
+
+/* ---------- scroll-linked accent shift ---------- */
+
+/* A second, warmer glow that fades in as the hero scrolls away. */
+.hero-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(38% 42% at 74% 26%, color-mix(in srgb, var(--accent-2) 24%, transparent), transparent 72%);
+}
+
+@keyframes glow-scroll {
+  from { transform: translate3d(0, 0, 0) scale(1); opacity: 0.9; }
+  to { transform: translate3d(0, 64px, 0) scale(1.08); opacity: 0.4; }
+}
+@keyframes glow-tint {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* The rule at the top of every section draws itself in accent. */
+.section { position: relative; }
+
+.section::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  pointer-events: none;
+  opacity: 0.85;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2) 58%, transparent 94%);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+@keyframes rule-draw {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-glow {
+      animation: glow-scroll linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 70vh;
+    }
+    .hero-glow::after {
+      animation: glow-tint linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 60vh;
+    }
+    .section::before {
+      animation: rule-draw linear both;
+      animation-timeline: view();
+      animation-range: entry 8% cover 32%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-blob,
+  .ambient-lines { animation: none; }
+  .section::before { transform: scaleX(1); }
+}
+
+@media print {
+  .ambient { display: none; }
+  .section::before { display: none; }
+}
+
+/* ==========================================================================
    ALTERNATIVE DIRECTION — graphite / blueprint
    Same structure, copy, numbers and motion. A different visual language:
    cool paper and graphite, a cyan accent with a green second accent, square
