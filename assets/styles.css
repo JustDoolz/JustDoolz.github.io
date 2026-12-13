@@ -1522,6 +1522,7 @@ html[data-theme="dark"] .btn-primary { color: #04231f; }
   border-radius: 1px;
   background: var(--accent);
   box-shadow: none;
+  animation: none;
 }
 .tags li {
   font-family: var(--font-mono);
@@ -1578,8 +1579,14 @@ html[data-theme="dark"] .btn-primary { color: #04231f; }
 .section-head::after {
   background: linear-gradient(90deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 34%, transparent) 42%, transparent 100%);
 }
-.hero-glow { filter: blur(16px); opacity: 0.72; }
-.hero-aura { opacity: 0.55; }
+.hero-glow {
+  background:
+    radial-gradient(42% 46% at 22% 32%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 70%),
+    radial-gradient(36% 40% at 78% 18%, color-mix(in srgb, var(--accent-2) 11%, transparent), transparent 72%);
+  filter: blur(20px);
+  opacity: 0.62;
+}
+.hero-aura { opacity: 0.45; }
 body::after { opacity: 0.022; }
 html[data-theme="dark"] body::after { opacity: 0.05; }
 @media (prefers-color-scheme: dark) {
