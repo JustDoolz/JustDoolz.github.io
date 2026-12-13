@@ -49,6 +49,29 @@
 
   <!-- HERO -->
   <section class="hero" aria-labelledby="hero-title">
+    <div class="ambient" aria-hidden="true">
+      <svg class="ambient-svg" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice" focusable="false" role="presentation">
+        <defs>
+          <radialGradient id="ambient-fade" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="currentColor" stop-opacity="0.28"/>
+            <stop offset="68%" stop-color="currentColor" stop-opacity="0.07"/>
+            <stop offset="100%" stop-color="currentColor" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <g class="ambient-blobs">
+          <circle class="ambient-blob ambient-blob-a" cx="330" cy="240" r="250" fill="url(#ambient-fade)"/>
+          <circle class="ambient-blob ambient-blob-b" cx="905" cy="180" r="215" fill="url(#ambient-fade)"/>
+        </g>
+        <g class="ambient-lines ambient-lines-a" fill="none" stroke="currentColor" stroke-width="1">
+          <path d="M-40 512C170 424 316 552 540 480S884 366 1240 446"/>
+          <path d="M-40 588C190 506 336 628 560 556S904 442 1240 520"/>
+        </g>
+        <g class="ambient-lines ambient-lines-b" fill="none" stroke="currentColor" stroke-width="1">
+          <path d="M-40 664C210 590 356 706 580 634S924 522 1240 598"/>
+          <path d="M-40 740C230 670 376 786 600 714S944 602 1240 678"/>
+        </g>
+      </svg>
+    </div>
     <div class="hero-glow" aria-hidden="true"></div>
     <span class="hero-aura" aria-hidden="true"></span>
     <div class="wrap hero-grid">
