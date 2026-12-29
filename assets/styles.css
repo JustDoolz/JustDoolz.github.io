@@ -1469,3 +1469,49 @@ html[data-theme="dark"] body::after { opacity: 0.055; }
   .ambient { display: none; }
   .section::before { display: none; }
 }
+
+/* ---------- interactive field (cursor-reactive) ---------- */
+
+/* A canvas over the static grid. It stays empty until the pointer moves,
+   then lights the dots near the cursor and links them into a faint mesh.
+   It draws only while something is changing and is skipped entirely under
+   prefers-reduced-motion and in print. */
+.field-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field-canvas { display: none; }
+}
+
+@media print {
+  .field-canvas { display: none; }
+}
+
+/* ---------- links inside copy and cards ---------- */
+
+.inline-link {
+  color: var(--accent-text);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent-text) 35%, transparent);
+  transition: border-color 0.18s ease;
+}
+.inline-link:hover { border-bottom-color: var(--accent-text); }
+
+.card-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--accent-text);
+}
+.card-link .arrow { transition: transform 0.18s ease; }
+.card-link:hover .arrow { transform: translate(2px, -2px); }

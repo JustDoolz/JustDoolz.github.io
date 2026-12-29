@@ -435,6 +435,184 @@
     });
   }
 
+  /* ---------- interactive field ----------
+     Dots of the background grid near the cursor brighten, lean away from it
+     and link up into a faint mesh. A tap on a touch screen sends one ripple
+     through the grid. The canvas draws only while something is moving and
+     sleeps otherwise, so an idle page costs nothing. */
+
+  var fieldCanvas = document.querySelector(".field-canvas");
+  var fieldCtx = fieldCanvas && fieldCanvas.getContext ? fieldCanvas.getContext("2d") : null;
+
+  if (fieldCtx && !reduceMotion) {
+    var DOT = 32;          /* matches the dot spacing of html::before */
+    var RADIUS = 170;      /* reach of the cursor, px */
+    var DRIFT_MS = 160000; /* matches the field-drift animation */
+    var DRIFT_PX = 64;
+    var dpr = 1;
+    var vw = 0;
+    var vh = 0;
+    var rgb = [36, 71, 255];
+    var px = -9999;
+    var py = -9999;
+    var tx = -9999;
+    var ty = -9999;
+    var energy = 0;
+    var energyTarget = 0;
+    var ripples = [];
+    var fieldFrame = null;
+    var driftAnim = null;
+
+    var readAccent = function () {
+      var raw = getComputedStyle(root).getPropertyValue("--accent").trim();
+      var m = /^#([0-9a-f]{6})$/i.exec(raw);
+      if (m) {
+        var n = parseInt(m[1], 16);
+        rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+    };
+
+    var sizeField = function () {
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      vw = window.innerWidth;
+      vh = window.innerHeight;
+      fieldCanvas.width = Math.round(vw * dpr);
+      fieldCanvas.height = Math.round(vh * dpr);
+      fieldCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      wakeField();
+    };
+
+    /* Follow the CSS drift so the lit dots sit exactly on the painted ones. */
+    var driftOffset = function () {
+      if (driftAnim === null && document.getAnimations) {
+        driftAnim = document.getAnimations().filter(function (a) {
+          return a.animationName === "field-drift";
+        })[0] || false;
+      }
+      if (!driftAnim || driftAnim.currentTime === null) return 0;
+      return -((driftAnim.currentTime % DRIFT_MS) / DRIFT_MS) * DRIFT_PX;
+    };
+
+    var drawField = function (now) {
+      fieldFrame = null;
+      px += (tx - px) * 0.22;
+      py += (ty - py) * 0.22;
+      energy += (energyTarget - energy) * 0.08;
+      ripples = ripples.filter(function (r) { return now - r.t < 1100; });
+
+      fieldCtx.clearRect(0, 0, vw, vh);
+
+      var d = driftOffset();
+      var ox = ((d % DOT) + DOT) % DOT;
+      var oy = ox;
+      var r = rgb[0] + "," + rgb[1] + "," + rgb[2];
+
+      var sources = [];
+      if (energy > 0.01) sources.push({ x: px, y: py, reach: RADIUS, power: energy });
+      ripples.forEach(function (rp) {
+        var p = (now - rp.t) / 1100;
+        sources.push({ x: rp.x, y: rp.y, ring: p * 420, reach: 70, power: 1 - p });
+      });
+
+      sources.forEach(function (src) {
+        var span = src.ring ? src.ring + src.reach : src.reach;
+        var c0 = Math.floor((src.x - span - ox) / DOT);
+        var c1 = Math.ceil((src.x + span - ox) / DOT);
+        var r0 = Math.floor((src.y - span - oy) / DOT);
+        var r1 = Math.ceil((src.y + span - oy) / DOT);
+        var cols = c1 - c0 + 1;
+        var pts = [];
+
+        for (var row = r0; row <= r1; row++) {
+          for (var col = c0; col <= c1; col++) {
+            var gx = col * DOT + ox;
+            var gy = row * DOT + oy;
+            var dx = gx - src.x;
+            var dy = gy - src.y;
+            var dist = Math.sqrt(dx * dx + dy * dy);
+            var f = src.ring
+              ? Math.max(0, 1 - Math.abs(dist - src.ring) / src.reach)
+              : Math.max(0, 1 - dist / src.reach);
+            f = f * f * src.power;
+            var push = dist > 0.5 ? (src.ring ? 5 : 7) * f / dist : 0;
+            pts.push({ x: gx + dx * push, y: gy + dy * push, f: f });
+          }
+        }
+
+        fieldCtx.lineWidth = 1;
+        for (var i = 0; i < pts.length; i++) {
+          var a = pts[i];
+          if (a.f < 0.02) continue;
+          var right = (i + 1) % cols !== 0 ? pts[i + 1] : null;
+          var down = pts[i + cols];
+          [right, down].forEach(function (b) {
+            if (!b || b.f < 0.02) return;
+            fieldCtx.strokeStyle = "rgba(" + r + "," + (Math.min(a.f, b.f) * 0.32).toFixed(3) + ")";
+            fieldCtx.beginPath();
+            fieldCtx.moveTo(a.x, a.y);
+            fieldCtx.lineTo(b.x, b.y);
+            fieldCtx.stroke();
+          });
+        }
+        for (var j = 0; j < pts.length; j++) {
+          var q = pts[j];
+          if (q.f < 0.02) continue;
+          fieldCtx.fillStyle = "rgba(" + r + "," + (0.2 + q.f * 0.55).toFixed(3) + ")";
+          fieldCtx.beginPath();
+          fieldCtx.arc(q.x, q.y, 1 + q.f * 1.3, 0, 6.2832);
+          fieldCtx.fill();
+        }
+      });
+
+      var settling = Math.abs(energyTarget - energy) > 0.005 ||
+        Math.abs(tx - px) > 0.3 || Math.abs(ty - py) > 0.3;
+      if (settling || ripples.length || energy > 0.01) wakeField();
+    };
+
+    var wakeField = function () {
+      if (fieldFrame === null && !document.hidden) fieldFrame = requestAnimationFrame(drawField);
+    };
+
+    var idleTimer = null;
+    document.addEventListener(
+      "pointermove",
+      function (event) {
+        if (event.pointerType !== "mouse") return;
+        if (px < -9000) { px = event.clientX; py = event.clientY; }
+        tx = event.clientX;
+        ty = event.clientY;
+        energyTarget = 1;
+        clearTimeout(idleTimer);
+        /* Let the glow fade if the cursor rests, so a still page is still. */
+        idleTimer = setTimeout(function () { energyTarget = 0; wakeField(); }, 2200);
+        wakeField();
+      },
+      { passive: true }
+    );
+    document.documentElement.addEventListener("pointerleave", function () {
+      energyTarget = 0;
+      wakeField();
+    });
+    document.addEventListener(
+      "pointerdown",
+      function (event) {
+        if (event.pointerType === "mouse") return;
+        ripples.push({ x: event.clientX, y: event.clientY, t: performance.now() });
+        if (ripples.length > 3) ripples.shift();
+        wakeField();
+      },
+      { passive: true }
+    );
+
+    window.addEventListener("resize", sizeField, { passive: true });
+    document.addEventListener("visibilitychange", wakeField);
+    new MutationObserver(readAccent).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readAccent);
+
+    readAccent();
+    sizeField();
+  }
+
   /* ---------- year ---------- */
 
   var year = document.getElementById("year");
